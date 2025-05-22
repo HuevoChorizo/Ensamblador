@@ -2,6 +2,7 @@
 ;--------------------------------------MACROS--------------------------------------;
 
 
+
 ; Ni puta idea de como hacer esto
 
 
@@ -13,6 +14,7 @@ PUSH:	MACRO(reg)
 ENDMACRO
 
 
+
 ; Saca el contenido de la cima de la pila y lo mete en un registro
 POP:	MACRO(reg)
     ld reg, r30, r0
@@ -21,12 +23,40 @@ ENDMACRO
 
 
 
-
-
-
-
-
-
-
-
 ;--------------------------------------CÓDIGO--------------------------------------;
+
+
+
+;------------------------------------SUBRUTINAS------------------------------------;
+
+
+;++++++LONGITUDCADENA++++++
+
+; TODO: preguntar sobre el marco de pila, se me ha olvidao :(
+
+LongCad:    PUSH (r1)
+            ld r20, r30, 4
+; aquí tengo dos teorías, ya preguntaré. 
+; la primera es que cargo primero 4 bytes y si no llego
+; a 0x00, cargo los siguientes 4 bytes, que es lo más lógico y lo que se va a hacer
+; sin embargo podrían ser solo 4 bytes y ser innecesario o
+; podría cargar los siguientes en r5 (por ejemplo)
+            or r4, r0, r0
+            or r5, r0, 0x00 
+; cmp nb: 1 si y sólo si rS1 y rS2 no tienen ningún byte igual
+BUCCONT:    ld.b r6, r20, r4
+            cmp r17, r5, r6
+            bb1 be, r17, FIN ; salta si tienen un byte igual
+;igual conviene más eq (ni idea)
+            addu r4, r4, 1
+            br BUCCONT
+; Bucle 
+FIN:        or r29, r4, r0 ;carga el número de caracteres en r29
+            POP (r1)
+            jmp (r1)
+
+
+
+;+++++BUSQUEDACARACTER+++++
+LongCad:    PUSH (r1)
+            or r31, r30, r0
