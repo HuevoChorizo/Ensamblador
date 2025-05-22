@@ -1,0 +1,32 @@
+
+;--------------------------------------MACROS--------------------------------------;
+
+
+; Ni puta idea de como hacer esto
+
+
+
+; Añade el contenido del registro a la cima de la pila
+PUSH:	MACRO(reg)
+    subu r30, r30, 4
+    st reg, r30, r0	
+ENDMACRO
+
+
+; Saca el contenido de la cima de la pila y lo mete en un registro
+POP:	MACRO(reg)
+    ld reg, r30, r0
+    addu r30, r30, 4
+ENDMACRO
+
+
+
+
+
+
+
+
+
+
+
+;--------------------------------------CÓDIGO--------------------------------------;
