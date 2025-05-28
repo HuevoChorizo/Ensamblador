@@ -5,6 +5,11 @@
 
 ; Ni puta idea de como hacer esto
 
+; Pues eso, lee
+LEA:    MACRO  (reg, ETIQ)
+        or     reg, r0,  low(ETIQ)
+        or.u   reg, reg, high(ETIQ)
+ENDMACRO
 
 
 ; Añade el contenido del registro a la cima de la pila
@@ -25,6 +30,15 @@ ENDMACRO
 
 ;--------------------------------------CÓDIGO--------------------------------------;
 
+; Código principal en teoría
+; seguir intentando mierdas ig
+PPALX:
+            LEA (r30, 0x14FFC)     ; r30 = dirección de la cadena "Prueba\0"
+            or r29, r0, 0x64      ; r29 = 100 (valor inicial)
+            bsr LongCad 
+            stop
+
+
 
 
 ;------------------------------------SUBRUTINAS------------------------------------;
@@ -34,8 +48,11 @@ ENDMACRO
 
 ; TODO: preguntar sobre el marco de pila, se me ha olvidao :(
 
-LongCad:    PUSH (r1)
-            ld r20, r30, 4
+LongCad:
+            PUSH (r1)
+            PUSH (r31)
+            or r31, r30, r0
+            addu r31, r31, 8
 ; aquí tengo dos teorías, ya preguntaré. 
 ; la primera es que cargo primero 4 bytes y si no llego
 ; a 0x00, cargo los siguientes 4 bytes, que es lo más lógico y lo que se va a hacer
@@ -44,19 +61,31 @@ LongCad:    PUSH (r1)
             or r4, r0, r0
             or r5, r0, 0x00 
 ; cmp nb: 1 si y sólo si rS1 y rS2 no tienen ningún byte igual
-BUCCONT:    ld.b r6, r20, r4
+BUCCONT:    ld.b r6, r31, r4
             cmp r17, r5, r6
-            bb1 be, r17, FIN ; salta si tienen un byte igual
+            bb1 be, r17, FINLONG ; salta si tienen un byte igual
 ;igual conviene más eq (ni idea)
             addu r4, r4, 1
             br BUCCONT
 ; Bucle 
-FIN:        or r29, r4, r0 ;carga el número de caracteres en r29
+FINLONG:    or r29, r4, r0 ;carga el número de caracteres en r29
+            POP (r31)
             POP (r1)
             jmp (r1)
 
 
 
 ;+++++BUSQUEDACARACTER+++++
-LongCad:    PUSH (r1)
-            or r31, r30, r0
+BUS:    PUSH (r1)
+; hay que buscar y mirar si la pila es de una forma u de otra
+; entiendo que la pila empieza 
+
+
+
+
+
+
+            
+FINBUS:     or r29, r4, r0 ;carga el número de caracteres en r29
+            POP (r1)
+            jmp (r1)

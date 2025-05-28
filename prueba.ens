@@ -1,0 +1,73 @@
+; Macros omitidas, asumo que PUSH y POP usan r30 como pila
+LEA:    MACRO  (reg, ETIQ)
+        or     reg, r0,  low(ETIQ)
+        or.u   reg, reg, high(ETIQ)
+ENDMACRO
+
+
+; Añade el contenido del registro a la cima de la pila
+PUSH:	MACRO(reg)
+    subu r30, r30, 4
+    st reg, r30, r0	
+ENDMACRO
+
+
+
+; Saca el contenido de la cima de la pila y lo mete en un registro
+POP:	MACRO(reg)
+    ld reg, r30, r0
+    addu r30, r30, 4
+ENDMACRO
+
+
+
+
+
+; Supongamos que la dirección donde quieres dejar la cadena es conocida (por ejemplo, 0x3000)
+; y que r20 es el puntero base a esa zona
+
+
+    ; Cargar los valores ASCII de la cadena "Prueba\0" en registros
+    set r2, 0x50      ; 'P'
+    set r3, 0x72      ; 'r'
+    set r4, 0x75      ; 'u'
+    set r5, 0x65      ; 'e'
+    set r6, 0x62      ; 'b'
+    set r7, 0x61      ; 'a'
+    set r8, 0x00      ; '\0'
+
+    ; Almacenar los valores en la memoria
+    st r2, 0(r1)      ; Almacenar 'P' en la dirección 0x14FC0
+    st r3, 4(r1)      ; Almacenar 'r' en la dirección 0x14FC4
+    st r4, 8(r1)      ; Almacenar 'u' en la dirección 0x14FC8
+    st r5, 12(r1)     ; Almacenar 'e' en la dirección 0x14FCC
+    st r6, 16(r1)     ; Almacenar 'b' en la dirección 0x14FD0
+    st r7, 20(r1)     ; Almacenar 'a' en la dirección 0x14FD4
+    st r8, 24(r1)     ; Almacenar '\0' en la dirección 0x14FD8
+
+
+
+Progra1:
+LEA  (r30, 86012)
+LEA  (r29, 100)
+bsr LongCad
+stop
+
+
+LongCad:
+    PUSH (r1)
+    ld r20, r30, 4
+    or r4, r0, 0       ; índice = 0
+    or r5, r0, 0       ; 0 para comparar
+
+BUCCONT:
+    ld.b r6, r20, r4   ; carga el byte i
+    cmp r17, r5, r6    ; compara con 0
+    bb1 be, r17, FINLONG
+    addu r4, r4, 1
+    br BUCCONT
+
+FINLONG:
+    or r29, r4, r0     ; longitud en r29
+    POP (r1)
+    jmp (r1)
