@@ -2,9 +2,6 @@
 ;--------------------------------------MACROS--------------------------------------;
 
 
-
-; Ni puta idea de como hacer esto
-
 ; Pues eso, lee
 LEA:    MACRO  (reg, ETIQ)
         or     reg, r0,  low(ETIQ)
@@ -14,25 +11,25 @@ ENDMACRO
 
 ; Añade el contenido del registro a la cima de la pila
 PUSH:	MACRO(reg)
-    subu r30, r30, 4
-    st reg, r30, r0	
+        subu r30, r30, 4
+        st reg, r30, r0	
 ENDMACRO
 
 
 
 ; Saca el contenido de la cima de la pila y lo mete en un registro
 POP:	MACRO(reg)
-    ld reg, r30, r0
-    addu r30, r30, 4
+        ld reg, r30, r0
+        addu r30, r30, 4
 ENDMACRO
 
 
 
 ;--------------------------------------CÓDIGO--------------------------------------;
 
-; Código principal en teoría
-; seguir intentando mierdas ig
-PPALX:
+; Código principal en teoría, de momento se usa para compilar
+
+PRUEBA:
             LEA (r30, 0x14FFC)     ; r30 = dirección de la cadena "Prueba\0"
             or r29, r0, 0x64      ; r29 = 100 (valor inicial)
             bsr LongCad 
@@ -43,32 +40,26 @@ PPALX:
 
 ;------------------------------------SUBRUTINAS------------------------------------;
 
-
+;Debería comentar todas las subrutinas, cuando haga un par más me dedico a ello. 
 ;++++++LONGITUDCADENA++++++
-
-; TODO: preguntar sobre el marco de pila, se me ha olvidao :(
 
 LongCad:
             PUSH (r1)
             PUSH (r31)
             or r31, r30, r0
             addu r31, r31, 8
-; aquí tengo dos teorías, ya preguntaré. 
-; la primera es que cargo primero 4 bytes y si no llego
-; a 0x00, cargo los siguientes 4 bytes, que es lo más lógico y lo que se va a hacer
-; sin embargo podrían ser solo 4 bytes y ser innecesario o
-; podría cargar los siguientes en r5 (por ejemplo)
             or r4, r0, r0
             or r5, r0, 0x00 
-; cmp nb: 1 si y sólo si rS1 y rS2 no tienen ningún byte igual
-BUCCONT:    ld.b r6, r31, r4
+
+BUCCONT:    
+            ld.b r6, r31, r4
             cmp r17, r5, r6
-            bb1 be, r17, FINLONG ; salta si tienen un byte igual
-;igual conviene más eq (ni idea)
+            bb1 be, r17, FINLONG 
             addu r4, r4, 1
             br BUCCONT
-; Bucle 
-FINLONG:    or r29, r4, r0 ;carga el número de caracteres en r29
+
+FINLONG:    
+            or r29, r4, r0 
             POP (r31)
             POP (r1)
             jmp (r1)
@@ -76,16 +67,71 @@ FINLONG:    or r29, r4, r0 ;carga el número de caracteres en r29
 
 
 ;+++++BUSQUEDACARACTER+++++
-BUS:    PUSH (r1)
-; hay que buscar y mirar si la pila es de una forma u de otra
-; entiendo que la pila empieza 
+
+BuscaCar:   
+            PUSH (r1)          
+            PUSH (r31)           
+            or r31, r30, r0     
+            addu r31, r31, 8     
+            ld.b r4, r31, 8     
+            ld   r5, r31, 12     
+            ld   r6, r31, 16    
+            ld   r7, r31, 20  
+            addu r8, r5, r6   
+            addu r9, r5, r7    
+BUCLE:      
+            cmp r17, r8, r9 
+            bb0 be, r17, CARNOENCONTRADO 
+            ld.bu r10, r8, 0 
+            cmp r17, r10, r4 
+            bb0 be, r17, CARENCONTRADO 
+            addu r8, r8, 1 
+            br BUCLE  
+CARENCONTRADO:
+            subu r29, r8, r5
+            br FINBUS
+CARNOENCONTRADO:
+            or r29, r7, r0 
+            br FINBUS
+FINBUS:
+            POP (r31)
+            POP (r1)
+            jmp (r1)
 
 
 
+;+++COINCIDENCIACARACTER+++
 
+CoincidenCad:
+            PUSH (r1)
+            PUSH (r31)
+            or r31, r30, r0
+            addu r31, r31, 8
 
+            ld r4, r31, 8 
+            ld r5, r31, 12
+            or r6, r0, 0
+BUCLECOINCI:
+            ld.bu r7, r4, 0 
+            ld.bu r8, r5, 0 
 
-            
-FINBUS:     or r29, r4, r0 ;carga el número de caracteres en r29
+            cmp r17, r7, r0     
+            bb0 be, r17, FINCOINCI 
+
+            cmp r17, r8, r0     
+            bb0 be, r17, FINCOINCI
+
+            cmp r17, r7, r8
+            bb1 be, r17, FINCOINCI 
+
+            addu r6, r6, 1 
+            addu r4, r4, 1 
+            addu r5, r5, 1 
+            br BUCLECOINCI
+
+FINCOINCI:
+            or r29, r6, r0
+
+            POP (r31)
             POP (r1)
             jmp (r1)
