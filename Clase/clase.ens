@@ -1,0 +1,41 @@
+LEA (r20, Lista)
+LOAD (r2, ELEM)
+LEA (r21, TAMAÑO)
+ld r3, r21, r0
+or r4, r3, r0
+or r6, r0, r0
+
+Bucle1: 
+    cmp r7, r3, r0
+    bb1 eq, r7, insFin
+
+    ld r5, r20, r0
+    cmp r7, r5, r2
+    bb1 gt, r7, ins
+    bb1 eq, r7, Fin
+cont: 
+    addu r20, r20, 4
+    subu r3, r3, 1
+    br Bucle1
+
+
+ins:
+    st r2, r20, r0
+    or r2, r5, r5
+    br cont
+
+insFin:
+    st r2, r20, r0
+    addu r4, r4, 1
+    st r4, r21, r0
+    br Fin
+
+Fin:
+    POP (r31)
+    POP (r1)
+    jmp r1
+
+
+
+;;;;    INSERTAR EN UNA LISTA ENCADENADA Y ORDENADA
+

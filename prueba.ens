@@ -1,4 +1,4 @@
-; Macros omitidas, asumo que PUSH y POP usan r30 como pila
+;Macros omitidas, asumo que PUSH y POP usan r30 como pila
 LEA:    MACRO  (reg, ETIQ)
         or     reg, r0,  low(ETIQ)
         or.u   reg, reg, high(ETIQ)
