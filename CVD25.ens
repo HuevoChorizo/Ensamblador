@@ -2,6 +2,7 @@
 ;--------------------------------------MACROS--------------------------------------;
 
 
+org 2000
 ; Pues eso, lee
 LEA:    MACRO  (reg, ETIQ)
         or     reg, r0,  low(ETIQ)
@@ -19,7 +20,7 @@ ENDMACRO
 
 ; Saca el contenido de la cima de la pila y lo mete en un registro
 POP:	MACRO(reg)
-        ld reg, r30, r0
+        st reg, r30, r0
         addu r30, r30, 4
 ENDMACRO
 
@@ -29,10 +30,83 @@ ENDMACRO
 
 ; Código principal en teoría, de momento se usa para compilar
 
-PRUEBA:
-            LEA (r30, 0x14FFC)     ; r30 = dirección de la cadena "Prueba\0"
-            or r29, r0, 0x64      ; r29 = 100 (valor inicial)
-            bsr LongCad 
+
+c0: data ""
+c1: data "W"
+c2: data "Wa"
+c3: data "Waa"
+c4: data "Waaa"
+c5: data "Waaaa"
+c6: data "Waaaaa"
+c7: data "Waaaaaa"
+c8: data "Waaaaaaa"
+c9: data "Waaaaaaaa"
+
+INIT:
+            bsr END
+TEST:
+            LEA (r30, c0)     
+            ;or r29, r0, 0x64      
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 0
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c1)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 1
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c2)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 2
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c3)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 3
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c4)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 4
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c5)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 5
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c6)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 6
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c7)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 7
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c8)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 8
+            bb1 eq, r11, END
+            addu r2, r10, 1
+            LEA (r30, c9)     
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 9
+            bb1 eq, r11, END
+            addu r2, r10, 1
+END:
             stop
 
 
@@ -54,7 +128,7 @@ LongCad:
 BUCCONT:    
             ld.b r6, r31, r4
             cmp r17, r5, r6
-            bb1 be, r17, FINLONG 
+            bb1 eq, r17, FINLONG 
             addu r4, r4, 1
             br BUCCONT
 
@@ -68,35 +142,71 @@ FINLONG:
 
 ;+++++BUSQUEDACARACTER+++++
 
-BuscaCar:   
-            PUSH (r1)          
-            PUSH (r31)           
-            or r31, r30, r0     
-            addu r31, r31, 8     
-            ld.b r4, r31, 8     
-            ld   r5, r31, 12     
-            ld   r6, r31, 16    
-            ld   r7, r31, 20  
-            addu r8, r5, r6   
-            addu r9, r5, r7    
-BUCLE:      
-            cmp r17, r8, r9 
-            bb0 be, r17, CARNOENCONTRADO 
-            ld.bu r10, r8, 0 
-            cmp r17, r10, r4 
-            bb0 be, r17, CARENCONTRADO 
-            addu r8, r8, 1 
-            br BUCLE  
-CARENCONTRADO:
-            subu r29, r8, r5
-            br FINBUS
-CARNOENCONTRADO:
-            or r29, r7, r0 
-            br FINBUS
-FINBUS:
-            POP (r31)
-            POP (r1)
+BuscaCar:
+
+            PUSH(r1)
+            PUSH(r31)
+            or r31, r30, r0
+            addu r31, r31, 8
+            ld.bu r10, r31, 0
+            ld    r11, r31, 4
+            ld    r12, r31, 8
+            ld    r13, r31, 12
+
+            addu r11, r11, r12
+            subu r12, r13, r12
+
+            or r13, r0, r0
+
+            buscaCar_loop:
+
+            ; if cont(r13) is ge than max(r12)(from-1) then break.
+            cmp r14, r13, r12
+            bb1 ge, r14, buscaCar_done
+
+            ld.bu r15, r11, r13
+            cmp r14, r15, r10
+            bb1 eq, r14, buscaCar_done
+            addu r13, r13, 1
+            br buscaCar_loop
+
+            buscaCar_done:
+
+            or r29, r13, r0
+            POP(r31)
+            POP(r1)
             jmp (r1)
+
+
+;BuscaCar:   
+;            PUSH (r1)          
+;            PUSH (r31)           
+;            or r31, r30, r0     
+;            addu r31, r31, 8     
+;            ld.b r4, r31, 0     
+;            ld   r5, r31, 4     
+;            ld   r6, r31, 8    
+;            ld   r7, r31, 12  
+;            addu r8, r5, r6   
+;            addu r9, r5, r7    
+;BUCLE:      
+;            cmp r17, r8, r9 
+;            bb0 be, r17, CARNOENCONTRADO 
+;            ld.bu r10, r8, 0 
+;            cmp r17, r10, r4 
+;            bb0 be, r17, CARENCONTRADO 
+;            addu r8, r8, 1 
+;            br BUCLE  
+;CARENCONTRADO:
+;            subu r29, r8, r5
+;            br FINBUS
+;CARNOENCONTRADO:
+;            or r29, r7, r0 
+;            br FINBUS
+;FINBUS:
+;            POP (r31)
+;            POP (r1)
+;            jmp (r1)
 
 
 
@@ -108,8 +218,8 @@ CoincidenCad:
             or r31, r30, r0
             addu r31, r31, 8
 
-            ld r4, r31, 8 
-            ld r5, r31, 12
+            ld r4, r31, 0 
+            ld r5, r31, 4
             or r6, r0, 0
 BUCLECOINCI:
             ld.bu r7, r4, 0 
@@ -135,3 +245,12 @@ FINCOINCI:
             POP (r31)
             POP (r1)
             jmp (r1)
+
+BuscaMax: bsr END
+PoneBitA1: bsr END
+Comprime: bsr END
+LeeBit: bsr END
+Descomprime: bsr END
+Verifica: bsr END
+
+
