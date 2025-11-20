@@ -2,11 +2,16 @@
 ;--------------------------------------MACROS--------------------------------------;
 
 
-org 2000
 ; Pues eso, lee
 LEA:    MACRO  (reg, ETIQ)
         or     reg, r0,  low(ETIQ)
         or.u   reg, reg, high(ETIQ)
+ENDMACRO
+
+
+LOAD:   MACRO (reg, ETIQ)
+        LEA   (reg, ETIQ)
+        ld  reg, reg, r0
 ENDMACRO
 
 
@@ -20,7 +25,7 @@ ENDMACRO
 
 ; Saca el contenido de la cima de la pila y lo mete en un registro
 POP:	MACRO(reg)
-        st reg, r30, r0
+        ld reg, r30, r0
         addu r30, r30, 4
 ENDMACRO
 
@@ -30,82 +35,92 @@ ENDMACRO
 
 ; Código principal en teoría, de momento se usa para compilar
 
+org 1200
+c0: data "\0"
+c1: data "W\0"
+c2: data "Wa\0"
+c3: data "Waa\0"
+c4: data "Waaa\0"
+c5: data "Waaaa\0"
+c6: data "Waaaaa\0"
+c7: data "Waaaaaa\0"
+c8: data "Waaaaaaa\0"
+c9: data "Waaaaaaaa\0"
+w: data "w"
+a: data "a"
 
-c0: data ""
-c1: data "W"
-c2: data "Wa"
-c3: data "Waa"
-c4: data "Waaa"
-c5: data "Waaaa"
-c6: data "Waaaaa"
-c7: data "Waaaaaa"
-c8: data "Waaaaaaa"
-c9: data "Waaaaaaaa"
-
+org 2000
 INIT:
             bsr END
-TEST:
+TESTLongCad:
             LEA (r30, c0)     
             ;or r29, r0, 0x64      
             bsr LongCad
             or r2, r0, r0
             cmp r11, r29, 0
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c1)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 1
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c2)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 2
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c3)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 3
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c4)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 4
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c5)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 5
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c6)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 6
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c7)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 7
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c8)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 8
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
             LEA (r30, c9)     
             bsr LongCad
-            or r2, r0, r0
             cmp r11, r29, 9
-            bb1 eq, r11, END
-            addu r2, r10, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            bsr END
+
+TESTBuscaCar:
+            or r10, r0, 3 ;to
+            PUSH(r10)
+            or r10, r0, 0 ;from
+            PUSH(r10)
+            LEA(r10, c2)
+            PUSH(r10)
+            LOAD(r10, a)
+            PUSH(r10)
+            bsr BuscaCar
+
+
+
+            bsr END
 END:
             stop
 
@@ -133,6 +148,7 @@ BUCCONT:
             br BUCCONT
 
 FINLONG:    
+            ;or r30, r31, r0
             or r29, r4, r0 
             POP (r31)
             POP (r1)
@@ -145,24 +161,22 @@ FINLONG:
 BuscaCar:
 
             PUSH(r1)
-            PUSH(r31)
-            or r31, r30, r0
-            addu r31, r31, 8
-            ld.bu r10, r31, 0
-            ld    r11, r31, 4
-            ld    r12, r31, 8
-            ld    r13, r31, 12
+            ld.bu r10, r30, 4       ; r10 = Char
+            ld    r11, r30, 8      ; r11 = str*
+            ld    r12, r30, 12      ; r12 = from
+            ld    r13, r30, 16      ; r13 = to
+            or    r9, r11, r0       ; r9  = str*
 
-            addu r11, r11, r12
-            subu r12, r13, r12
+            addu r11, r11, r12      ; r11 = str[from]*
+            subu r12, r13, r12      ; r12 = lenToCheck
 
-            or r13, r0, r0
+            or r13, r0, r0          ; r13 = contador
 
             buscaCar_loop:
 
             ; if cont(r13) is ge than max(r12)(from-1) then break.
             cmp r14, r13, r12
-            bb1 ge, r14, buscaCar_done
+            bb1 eq, r14, buscaCar_done
 
             ld.bu r15, r11, r13
             cmp r14, r15, r10
@@ -172,8 +186,9 @@ BuscaCar:
 
             buscaCar_done:
 
+            addu r13, r13, r11
+
             or r29, r13, r0
-            POP(r31)
             POP(r1)
             jmp (r1)
 
