@@ -46,6 +46,7 @@ c6: data "Waaaaa\0"
 c7: data "Waaaaaa\0"
 c8: data "Waaaaaaa\0"
 c9: data "Waaaaaaaa\0"
+org 1300
 w: data "w"
 a: data "a"
 
@@ -108,13 +109,14 @@ TESTLongCad:
             bsr END
 
 TESTBuscaCar:
+            or r30, r0, 4000
             or r10, r0, 3 ;to
             PUSH(r10)
             or r10, r0, 0 ;from
             PUSH(r10)
             LEA(r10, c2)
             PUSH(r10)
-            LOAD(r10, a)
+            LOAD(r10, w)
             PUSH(r10)
             bsr BuscaCar
 
@@ -134,23 +136,18 @@ END:
 
 LongCad:
             PUSH (r1)
-            PUSH (r31)
-            or r31, r30, r0
-            addu r31, r31, 8
+
+            ld r10, r30, 4
             or r4, r0, r0
-            or r5, r0, 0x00 
 
 BUCCONT:    
-            ld.b r6, r31, r4
-            cmp r17, r5, r6
+            ld.b r6, r10, r4
+            cmp r17, r6, 0x00
             bb1 eq, r17, FINLONG 
             addu r4, r4, 1
             br BUCCONT
 
 FINLONG:    
-            ;or r30, r31, r0
-            or r29, r4, r0 
-            POP (r31)
             POP (r1)
             jmp (r1)
 
@@ -158,6 +155,7 @@ FINLONG:
 
 ;+++++BUSQUEDACARACTER+++++
 
+org 2500
 BuscaCar:
 
             PUSH(r1)
@@ -193,52 +191,18 @@ BuscaCar:
             jmp (r1)
 
 
-;BuscaCar:   
-;            PUSH (r1)          
-;            PUSH (r31)           
-;            or r31, r30, r0     
-;            addu r31, r31, 8     
-;            ld.b r4, r31, 0     
-;            ld   r5, r31, 4     
-;            ld   r6, r31, 8    
-;            ld   r7, r31, 12  
-;            addu r8, r5, r6   
-;            addu r9, r5, r7    
-;BUCLE:      
-;            cmp r17, r8, r9 
-;            bb0 be, r17, CARNOENCONTRADO 
-;            ld.bu r10, r8, 0 
-;            cmp r17, r10, r4 
-;            bb0 be, r17, CARENCONTRADO 
-;            addu r8, r8, 1 
-;            br BUCLE  
-;CARENCONTRADO:
-;            subu r29, r8, r5
-;            br FINBUS
-;CARNOENCONTRADO:
-;            or r29, r7, r0 
-;            br FINBUS
-;FINBUS:
-;            POP (r31)
-;            POP (r1)
-;            jmp (r1)
-
-
 
 ;+++COINCIDENCIACARACTER+++
 
 CoincidenCad:
             PUSH (r1)
-            PUSH (r31)
-            or r31, r30, r0
-            addu r31, r31, 8
 
-            ld r4, r31, 0 
-            ld r5, r31, 4
-            or r6, r0, 0
+            ld r4, r31, 4 
+            ld r5, r31, 8
+            or r29, r0, r0
 BUCLECOINCI:
-            ld.bu r7, r4, 0 
-            ld.bu r8, r5, 0 
+            ld.bu r7, r4, r29
+            ld.bu r8, r5, r29
 
             cmp r17, r7, r0     
             bb0 be, r17, FINCOINCI 
@@ -247,17 +211,14 @@ BUCLECOINCI:
             bb0 be, r17, FINCOINCI
 
             cmp r17, r7, r8
-            bb1 be, r17, FINCOINCI 
+            bb1 be, r17, FINCOINCI
 
-            addu r6, r6, 1 
-            addu r4, r4, 1 
-            addu r5, r5, 1 
+            addu r29, r29, 1 
+
             br BUCLECOINCI
 
 FINCOINCI:
-            or r29, r6, r0
 
-            POP (r31)
             POP (r1)
             jmp (r1)
 
