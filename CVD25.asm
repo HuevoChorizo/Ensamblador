@@ -1,0 +1,252 @@
+
+;--------------------------------------MACROS--------------------------------------;
+
+
+; Pues eso, lee
+LEA:    MACRO  (reg, ETIQ)
+        or     reg, r0,  low(ETIQ)
+        or.u   reg, reg, high(ETIQ)
+ENDMACRO
+
+
+LOAD:   MACRO (reg, ETIQ)
+        LEA   (reg, ETIQ)
+        ld  reg, reg, r0
+ENDMACRO
+
+
+; Añade el contenido del registro a la cima de la pila
+PUSH:	MACRO(reg)
+        subu r30, r30, 4
+        st reg, r30, r0	
+ENDMACRO
+
+
+
+; Saca el contenido de la cima de la pila y lo mete en un registro
+POP:	MACRO(reg)
+        ld reg, r30, r0
+        addu r30, r30, 4
+ENDMACRO
+
+
+
+;--------------------------------------CÓDIGO--------------------------------------;
+
+; Código principal en teoría, de momento se usa para compilar
+
+org 1200
+c0: data "\0"
+c1: data "W\0"
+c2: data "Wa\0"
+c3: data "Waa\0"
+c4: data "Waaa\0"
+c5: data "Waaaa\0"
+c6: data "Waaaaa\0"
+c7: data "Waaaaaa\0"
+c8: data "Waaaaaaa\0"
+c9: data "Waaaaaaaa\0"
+org 1300
+w: data "w"
+a: data "a"
+org 1400
+num: data 0x01
+
+org 2000
+INIT:
+            or r30, r0, 4000
+            br TESTLeeBit
+            bsr END
+TESTLongCad:
+            LEA (r30, c0)     
+            ;or r29, r0, 0x64      
+            bsr LongCad
+            or r2, r0, r0
+            cmp r11, r29, 0
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c1)     
+            bsr LongCad
+            cmp r11, r29, 1
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c2)     
+            bsr LongCad
+            cmp r11, r29, 2
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c3)     
+            bsr LongCad
+            cmp r11, r29, 3
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c4)     
+            bsr LongCad
+            cmp r11, r29, 4
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c5)     
+            bsr LongCad
+            cmp r11, r29, 5
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c6)     
+            bsr LongCad
+            cmp r11, r29, 6
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c7)     
+            bsr LongCad
+            cmp r11, r29, 7
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c8)     
+            bsr LongCad
+            cmp r11, r29, 8
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            LEA (r30, c9)     
+            bsr LongCad
+            cmp r11, r29, 9
+            bb1 ne, r11, END
+            addu r2, r2, 1
+            bsr END
+
+TESTBuscaCar:
+            or r10, r0, 3 ;to
+            PUSH(r10)
+            or r10, r0, 0 ;from
+            PUSH(r10)
+            LEA(r10, c2)
+            PUSH(r10)
+            LOAD(r10, w)
+            PUSH(r10)
+            bsr BuscaCar
+            bsr END
+TESTLeeBit:
+            or r10, r0, 1
+            PUSH(r10)
+            LEA(r10, num)
+            PUSH(r10)
+            bsr LeeBit
+            bsr END
+END:
+            stop
+
+
+
+
+;------------------------------------SUBRUTINAS------------------------------------;
+
+;Debería comentar todas las subrutinas, cuando haga un par más me dedico a ello. 
+;++++++LONGITUDCADENA++++++
+
+LongCad:
+            PUSH (r1)
+            
+            or r10, r0, r0
+            addu r10, r30, 4
+            or r4, r0, r0
+
+BUCCONT:    
+            ld.b r6, r10, r4
+            cmp r17, r6, 0x00
+            bb1 eq, r17, FINLONG 
+            addu r4, r4, 1
+            br BUCCONT
+
+FINLONG:    
+            POP (r1)
+            jmp (r1)
+
+
+
+;+++++BUSQUEDACARACTER+++++
+
+org 2500
+BuscaCar:
+
+            PUSH(r1)
+            ld.bu r10, r30, 4       ; r10 = Char
+            ld    r11, r30, 8      ; r11 = str*
+            ld    r12, r30, 12      ; r12 = from
+            ld    r13, r30, 16      ; r13 = to
+            or    r9, r11, r0       ; r9  = str*
+
+            addu r11, r11, r12      ; r11 = str[from]*
+            subu r12, r13, r12      ; r12 = lenToCheck
+
+            or r13, r0, r0          ; r13 = contador
+
+            buscaCar_loop:
+
+            ; if cont(r13) is ge than max(r12)(from-1) then break.
+            cmp r14, r13, r12
+            bb1 eq, r14, buscaCar_done
+
+            ld.bu r15, r11, r13
+            cmp r14, r15, r10
+            bb1 eq, r14, buscaCar_done
+            addu r13, r13, 1
+            br buscaCar_loop
+
+            buscaCar_done:
+
+            addu r13, r13, r11
+
+            or r29, r13, r0
+            POP(r1)
+            jmp (r1)
+
+
+
+;+++COINCIDENCIACARACTER+++
+
+CoincidenCad:
+            PUSH (r1)
+
+            ld r4, r31, 4 
+            ld r5, r31, 8
+            or r29, r0, r0
+BUCLECOINCI:
+            ld.bu r7, r4, r29
+            ld.bu r8, r5, r29
+
+            cmp r17, r7, r0     
+            bb0 be, r17, FINCOINCI 
+
+            cmp r17, r8, r0     
+            bb0 be, r17, FINCOINCI
+
+            cmp r17, r7, r8
+            bb1 be, r17, FINCOINCI
+
+            addu r29, r29, 1 
+
+            br BUCLECOINCI
+
+FINCOINCI:
+
+            POP (r1)
+            jmp (r1)
+
+BuscaMax: bsr END
+PoneBitA1: bsr END
+Comprime: bsr END
+LeeBit: 
+            PUSH(r1)
+            ld r20, r30, 4 ; r20 = dir bitmap
+            ld r10, r30, 8 ; r10 = num bit
+            divu r2, r10, 8 ; r2 =  byte en el que estamos
+            mulu r3, r2, 8 ; r3 = offset desde dir bitmap byte en el que estamos
+            subu r4, r10, r3 ; r4 = offset desde el byte en el que estamos
+            ld.b r21, r20, r2 ; Cargamos el byte donde está el bit a mirar
+            rot r29, r21, r4 ; Desplazamos el byte tantas posiciones a la derecha como offset del byte en el que estamos
+            and r29, r29, 1 ; Limpiamos a su izquierda
+            POP(r1)
+            jmp(r1)
+            ; 0000000000000000000000000000000001
+Descomprime: bsr END
+Verifica: bsr END
+
+

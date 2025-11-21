@@ -3,7 +3,7 @@ compilador=88110e
 emulador=em88110
 config=./serie
 target=COMPILADO
-src=./test.asm
+src=./CVD25.asm
 inicio=INIT
 flags=-ml
 
