@@ -55,7 +55,7 @@ num: data 0x01
 org 2000
 INIT:
             or r30, r0, 4000
-            br TESTLeeBit
+            br TESTPoneBitA1
             bsr END
 TESTLongCad:
             LEA (r30, c0)     
@@ -129,6 +129,13 @@ TESTLeeBit:
             LEA(r10, num)
             PUSH(r10)
             bsr LeeBit
+            bsr END
+TESTPoneBitA1:
+            or r10, r0, 1
+            PUSH(r10)
+            LEA(r10, num)
+            PUSH(r10)
+            bsr PoneBitA1
             bsr END
 END:
             stop
@@ -231,7 +238,34 @@ FINCOINCI:
             jmp (r1)
 
 BuscaMax: bsr END
-PoneBitA1: bsr END
+PoneBitA1: 
+            bsr LeeBit ; Checkeamos si es necesario poner el bit a 1
+            cmp r7, r29, 1
+            bb1 eq, r7, done_PoneBitA1
+
+
+            PUSH(r1)
+            ld r20, r30, 4 ; r20 = dir bitmap
+            ld r10, r30, 8 ; r10 = num bit
+            
+            divu r2, r10, 8 ; r2 =  byte en el que estamos
+            mulu r3, r2, 8 ; r3 = offset desde dir bitmap byte en el que estamos
+            subu r4, r10, r3 ; r4 = offset desde el byte en el que estamos
+            
+            ld.b r21, r20, r2 ; Cargamos el byte donde está el bit a mirar
+
+            or r5, r0, 0x80 ; Cargamos 10000000 en r5
+            rot r5, r5, r4 ; Rotar a la  derecha (little endian) el offset dentro del bit
+
+            or r21, r21, r5 ; usamos r5 como máscara para settear un bit a 1.
+
+            st.b r21, r20, r2 ; Guardamos el valor alterado
+
+            POP(r1)
+done_PoneBitA1:
+            jmp(r1)
+
+
 Comprime: bsr END
 LeeBit: 
             PUSH(r1)
@@ -241,11 +275,19 @@ LeeBit:
             mulu r3, r2, 8 ; r3 = offset desde dir bitmap byte en el que estamos
             subu r4, r10, r3 ; r4 = offset desde el byte en el que estamos
             ld.b r21, r20, r2 ; Cargamos el byte donde está el bit a mirar
-            rot r29, r21, r4 ; Desplazamos el byte tantas posiciones a la derecha como offset del byte en el que estamos
-            and r29, r29, 1 ; Limpiamos a su izquierda
+            or r5, r0, 0x80 ; r5 = 10000000, base de la máscara
+            rot r5, r5, r4 ; Desplazamos el byte tantas posiciones a la derecha como offset del byte en el que estamos
+            and r6, r21, r5 ; Aislamos el bit
+            cmp r7, r6, 0
+            bb1 ne, r7, es_LeeBit
+            or r29, r0, r0
+            br done
+es_LeeBit:
+            or r29, r0, 1
+done:
             POP(r1)
             jmp(r1)
-            ; 0000000000000000000000000000000001
+
 Descomprime: bsr END
 Verifica: bsr END
 
