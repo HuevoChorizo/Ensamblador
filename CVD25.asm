@@ -533,7 +533,100 @@ finBM:
 	jmp  (r1)
 ;; Grupo:    230071
 
-Descomprime: bsr END
+Descomprime:
+            PUSH (r1)
+            PUSH (r31)
+            or r31, r30, r0
+            subu r30, r30, 12
+            ld r20, r31, 8
+            ld r21, r31, 12
+            or r10, r0, r0
+            st r10, r31, -12
+            ld.h r11, r21, 3
+            divu r12, r11, 8
+            mulu r12, r12, 8
+            ld.bu r13, r21, 2
+            addu r17, r21, 5
+            PUSH (r17)
+
+            mulu r2, r13, 8
+            addu r21, r12, 5
+
+BucComp:
+            cmp r7, r2, r0
+            bb1 eq, r7 DesComp
+
+            ld r3 r21, r0
+            st r3, r20, r0
+            addu r20, r20, 1
+            addu r21, r21, 1
+            st r20, r31, -4
+            st r21, r31 -8
+            br BucComp
+
+DesComp: 
+            ld r11, r31, 12
+            ld.h r12, r14, 3
+            ld r10, r31, -12
+            subu r2, r12, r10
+            cmp r7, r2, r0
+            bb1 eq, r7, FinDesc
+
+            bsr LeeBit
+
+            cmp r7, r29, r0
+            ld r20, r31, -4
+            ld r21, r31, -8
+            ld r10, r31, -12
+            bb0 eq, r7, NoCero
+
+            ld r2, r21, r0
+            st r2, r20, r0
+            addu r20, r20, 1
+            addu r21, r21, 1
+            addu r10, r10, 1
+            st r20, r31, -4
+            st r21, r31, -8
+            st r10, r31, -12
+            br DesComp
+
+NoCero:
+            ld.h r22, r21, r0
+            ld.b r23, r21, 2
+
+BucNoCero:
+            cmp r7, r23, r0
+            bb1 eq, r7, SalBucNo
+
+            ld r2, r22, r0
+            st r2, r21, r0
+            addu r20, r20, 1
+            addu r22, r22, 1
+            br BucNoCero
+
+SalBucNo:
+            addu r10, r10, 1
+            addu r21, r21, 3
+            st r20, r31, -4
+            st r21, r31, -8
+            st r10, r31, -12
+            br DesComp
+
+FinDesc:
+            st r0, r20, r0
+            ld r2, r31, 8
+            subu r29, r20, r2
+            or r30, r31, r0
+            POP(r31)
+            POP(r1)
+            jmp(r1)
+
+
+
+
+
+
+
 Verifica: bsr END
 
 
