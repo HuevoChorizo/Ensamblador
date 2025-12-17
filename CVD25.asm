@@ -266,7 +266,154 @@ done_PoneBitA1:
             jmp(r1)
 
 
-Comprime: bsr END
+Comprime:  ;Comprime( texto, comprdo ) ((M=1, N=4))
+            PUSH(r1)
+            PUSH(r31)
+            or r31, r30, r0
+
+            ;1
+            ld r20, r31, 8 ; r20 = dir texto
+            PUSH(r20) ; Pasamos r20 como argumento a LongCad
+            bsr LongCad
+            POP(r20) ; Restauramos r20 = dir texto
+            
+            ;2
+            PUSH(r29) ; Variable local 1w con longitud original (para almacenar en los 5 bytes iniciales)
+            divu r1, r29, 4
+            mulu r1, r2, 4
+            PUSH(r1) ;Variable local con la longitud de pilaZona3 ajustada a palabra (para desplazarnos por la pila)
+            subu r30, r30, r2 ;reservamos espacio para pilaZona3 (ajustado por exceso a palabra) (inicio = r31-12, final r31 - 12 - longitudPilaZona3 * 4)
+
+            ;3
+            PUSH(r0) ; Variable local desplazamiento a lo largo del texto (bits) (inicia en 8*8*M, pero eso va en el apartado 4) 
+            PUSH(r0) ; Variable local contador de bytes ya tratados en zona3 (inicia en 8*M, pero eso va en el apartado 4)
+            PUSH(r0) ; Variable local numero del bit del campo de bits a modificar (0, 8*M no cuentan)
+
+            ;4
+            or r1, 8, r0 ; r1 = 8*M
+            or r2, r0, r0 ; r2 = Comprime_loop4 contador (0 inicial)
+            or r3, r0, r0 ; r3 = Desplazamiento de bits (0 inicial)
+            subu r21, r31, 12 ; r21 = dir pilaZona3
+
+loop4_comprime:
+            cmp r7, r1, r2
+            bb1 eq, r7, done4_comprime ; Son iguales? (hemos hecho 8 iteraciones?), terminamos
+            ;Si no:
+
+            ld r10, r20, r3 ; r10 = Cargamos el caracter del texto con desplazamiento it*8
+            st r10, r21, r3 ; Escribimos r10 (caracter del texto con desplazamiento it*8) a r21 (dir pilaZona3) con desplazamiento it*8
+
+            ; Avanzamos iteración
+            addu r2, r2, 1
+            addu r3, r3, 8
+            br loop4_comprime
+
+            ;Actualizamos las variables locales, en el paso 5 se llaman subrutinas
+
+            st r3, r30, 12 ; Almacenamos el desplazamiento (bits) (r3 = 8*8*M al final del bucle)
+            st r2, r30,  8 ; Almacenamos el contado de bytes ya tratados (r2 = 8*M al final del bucle) 
+
+            ;5
+            
+            ; Variables pre bucle
+            or r1, r0, r0 ; r1 = nunmero de bit del campo de bits a modificar (ini 0)
+            ; r2 = chars procesados en texto pasado
+            ; r3 = desplazamiento en bits resultado
+            
+            ; r20 = dir texto
+            ; r21 = dir pilaZona3
+            
+            PUSH(r21); dir pilaZona3
+            PUSH(r0) ; Espacio de memoria donde almacenar L
+            PUSH(r20); Primer argumento de func (dir texto)
+            PUSH(r2) ; Único argumento que cambia (desplazamiento)
+            addu r7, r31, 12 
+            PUSH(r7) ; Tercer argumento, dir donde almacenar L
+
+loop5_comprime:
+            ld r4, r30, 0 ; r4 = longitud texto
+            cmp r7, r4, r2
+            bb1 eq, r7, done5_comprime ; Son iguales? (hemos terminado con el texto?), terminamos
+            ;Si no:
+
+            brs BuscaMax
+
+            cmp r7, r29, 4
+            bb1 ge, r7, COMPRIME5_comprime ; Es la coincidencia mayor que 4?, este se comprime
+            ;Si no:
+            
+            ld r21, r31, 20 ; r21 restaurado a dir pilaZona3
+            ld r2, r31, 28  ; r2  restaurado a bytes 
+COMPRIME5_comprime:
+
+            ; Sacamos posición a escribir bit de bitmap
+            ld r9, r30, 12 ; r9 = dir comprdo
+            addu r9, r9, 40 ; r9+=(5*8) (espacio cabecera)
+
+
+done5_comprime:
+
+            ;6
+            
+            ld.d r4, r30, 0 ; r4 = longitud texto
+            ld r9, r30, 12 ; r9 = dir comprdo
+            st.d r4, r9, 0 ; st longitud en primeros 2 bytes
+
+            ;7
+
+            ld r1, 1, r0
+            st r1, r9, 8
+
+            ;8
+
+            ld.d r1, r31, 8
+            st.d r1, r9, 12
+
+            ;9
+            
+            ld.d r5, r31,0
+            addu r31, r31, 16 ;dos dobles
+
+loop9_comprime:
+            
+            ;copia
+
+done9_comprime:
+
+            ;10
+
+            addu r29, r1, 5
+            addu r29, r1, r5
+
+            ;Terminación
+
+            or r30, r31, r0
+            POP(r31)
+            POP(r1)
+            jmp(r1)
+
+            
+
+            
+
+            
+
+
+
+
+
+            
+
+
+
+
+
+
+
+
+
+
+bsr END
 LeeBit: 
             PUSH(r1)
             ld r20, r30, 4 ; r20 = dir bitmap
