@@ -237,7 +237,6 @@ FINCOINCI:
             POP (r1)
             jmp (r1)
 
-BuscaMax: bsr END
 PoneBitA1: 
             bsr LeeBit ; Checkeamos si es necesario poner el bit a 1
             cmp r7, r29, 1
@@ -279,9 +278,9 @@ Comprime:  ;Comprime( texto, comprdo ) ((M=1, N=4))
             
             ;2
             PUSH(r29) ; Variable local 1w con longitud original (para almacenar en los 5 bytes iniciales)
-            divu r1, r29, 4
-            mulu r1, r2, 4
-            PUSH(r1) ;Variable local con la longitud de pilaZona3 ajustada a palabra (para desplazarnos por la pila)
+            divu r2, r29, 4
+            mulu r2, r2, 4
+            PUSH(r2) ;Variable local con la longitud de pilaZona3 ajustada a palabra (para desplazarnos por la pila)
             subu r30, r30, r2 ;reservamos espacio para pilaZona3 (ajustado por exceso a palabra) (inicio = r31-12, final r31 - 12 - longitudPilaZona3 * 4)
 
             ;3
@@ -348,16 +347,16 @@ COMPRIME5_comprime:
 
             ; Sacamos posición a escribir bit de bitmap
             ld r9, r30, 12 ; r9 = dir comprdo
-            addu r9, r9, 40 ; r9+=(5*8) (espacio cabecera)
+            addu r9, r9, 5 ; r9+=5 (espacio cabecera)
 
 
 done5_comprime:
 
             ;6
             
-            ld.d r4, r30, 0 ; r4 = longitud texto
+            ld r4, r30, 0 ; r4 = longitud texto
             ld r9, r30, 12 ; r9 = dir comprdo
-            st.d r4, r9, 0 ; st longitud en primeros 2 bytes
+            st.h r4, r9, 0 ; st longitud en primeros 2 bits
 
             ;7
 
@@ -434,6 +433,105 @@ es_LeeBit:
 done:
             POP(r1)
             jmp(r1)
+
+;
+; Debe incorporar este fichero con TODAS sus líneas, sin modificar
+; ninguna de ellas, al final de su archivo CDV24.ens
+;
+; Este aviso se refiere también a las líneas de comentario
+; 
+;
+;; Grupo:    230071 - Thu Oct 23 23:57:29 CEST 2025
+
+BuscaMax:
+	PUSH (r1)
+	PUSH (r31)
+	or   r31, r30, 0
+	or   r28, r0, 0x30EE
+	PUSH (r28)
+
+	ld   r10, r31, 8;  REF
+	ld   r11, r31, 12; MAX
+	ld   r12, r31, 16; Dir(JJ)
+
+	sub  r5, r0, 1		; guarda -1 en *JJ por si no se
+	st   r5, r12, 0		; encuentran coincidencias
+
+	addu r27, r0, r0  ; P
+	addu r28, r0, r0  ; L
+
+BucBM:
+	ld.bu r20, r10, r11	; C=REF(max)
+
+				; Reserva registros que
+				; necesita conservar
+	PUSH (r28) 	    	; L
+	PUSH (r11)	    	; MAX
+
+	     		    	; Parámetros de BuscaCar
+	PUSH (r27)	    	; P
+	PUSH (r10)	    	; REF
+	PUSH (r20)	   	; C
+	bsr  BuscaCar
+	POP  (r20)
+	POP  (r10)
+	POP  (r27)
+
+	POP  (r11)		; Recupera registros
+	POP  (r28)	        ; salvaguardados
+
+	cmp  r5, r29, r11	; nuevo P es >= MAX ??
+	bb1  hs, r5, finBM
+	addu r27, r29, r0	; P = nuevo P
+	
+	addu r13, r10, r27	; *REF(P)
+	addu r14, r10, r11 	; *REF(max)	
+
+	PUSH (r11)     		; Reserva registros que
+	PUSH (r10)		; necesita conservar
+	PUSH (r28)
+	PUSH (r27)
+	
+	PUSH (r14)		; Parámetros de CoincidenCad
+	PUSH (r13)
+	bsr  CoincidenCad
+	POP  (r13)
+	POP  (r14)
+	
+	POP  (r27)		; Recupera registros
+	POP  (r28)		; salvaguardados
+	POP  (r10)
+	POP  (r11)
+
+	cmp r5, r29, r28	; Comprueba si longitud > L
+	bb1 le, r5, contBM	; Si no lo es, continúa
+	cmp r5, r29, 255	; Comprueba si longitud > 255
+	bb1 le, r5, noLimBM	; Si no lo es, continúa
+	addu r29, r0, 255	; Si lo es, limita su valor a 255
+	
+noLimBM:
+	addu r28, r29, r0	; actualiza L
+	ld   r12, r31, 16	; Dir(JJ)
+	st   r27, r12, r0	; actualiza P en *JJ
+	bb1 ge, r5, finBM	; Si coincidencia >= 255 termina
+contBM: 
+	addu r27, r27, 1	; Pasa al siguiente carácter
+	cmp  r5, r27, r11	; Es P>=max ?
+	bb1  hs, r5, finBM
+	
+	br   BucBM   		; Nueva búsqueda del primer carácter
+
+finBM:
+	addu r29, r28, r0	; asigna L al valor de retorno r29
+	  
+	or   r27, r0, 0x79D
+	POP  (r28)
+
+	or   r30, r31, 0
+	POP  (r31)
+	POP  (r1)
+	jmp  (r1)
+;; Grupo:    230071
 
 Descomprime: bsr END
 Verifica: bsr END
