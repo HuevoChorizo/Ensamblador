@@ -289,7 +289,7 @@ Comprime:  ;Comprime( texto, comprdo ) ((M=1, N=4))
             PUSH(r0) ; Variable local numero del bit del campo de bits a modificar (0, 8*M no cuentan)
 
             ;4
-            or r1, 8, r0 ; r1 = 8*M
+            or r1, r0, 8  ; r1 = 8*M
             or r2, r0, r0 ; r2 = Comprime_loop4 contador (0 inicial)
             or r3, r0, r0 ; r3 = Desplazamiento de bits (0 inicial)
             subu r21, r31, 12 ; r21 = dir pilaZona3
@@ -312,17 +312,17 @@ loop4_comprime:
             st r3, r30, 12 ; Almacenamos el desplazamiento (bits) (r3 = 8*8*M al final del bucle)
             st r2, r30,  8 ; Almacenamos el contado de bytes ya tratados (r2 = 8*M al final del bucle) 
 
+done4_comprime:
             ;5
             
             ; Variables pre bucle
-            or r1, r0, r0 ; r1 = nunmero de bit del campo de bits a modificar (ini 0)
             ; r2 = chars procesados en texto pasado
             ; r3 = desplazamiento en bits resultado
             
             ; r20 = dir texto
             ; r21 = dir pilaZona3
             
-            PUSH(r21); dir pilaZona3
+            ;PUSH(r21); dir pilaZona3
             PUSH(r0) ; Espacio de memoria donde almacenar L
             PUSH(r20); Primer argumento de func (dir texto)
             PUSH(r2) ; Único argumento que cambia (desplazamiento)
@@ -335,46 +335,142 @@ loop5_comprime:
             bb1 eq, r7, done5_comprime ; Son iguales? (hemos terminado con el texto?), terminamos
             ;Si no:
 
-            brs BuscaMax
+            ld r4, r30, 16 ; r4 = desplazamiento mapa de bits
+            addu r4, r4, 1 ; pensamos en el bit de esta iteración, por lo que preincremento para el check
+            and r5, r4, 7  ; div entre 8?
+            cmp r7, r5, 0
+            bb1 ne, r7, noExpandeMapaBits ; Es el bit del mapa bits actual múltiplo de 8? Si no, saltamos
+            ;Si si:
 
+            divu r4, r4, 8
+            mulu r4, r4, 8
+
+            ld r22, r30, 12 ; r22 = dir comprdo
+            subu r9, r9, 5 ; r22+=5 (espacio cabecera)
+            subu r9, r9, r4
+            st r0, r9, 0
+
+noExpandeMapaBits:
+
+            bsr BuscaMax
+
+            
+            addu r21, r30, 28 ; r21 = dir pilaZona3
+            ld r6, r30, 24 ; r6 = desplazamiento pilaZona3 (bits)
             cmp r7, r29, 4
             bb1 ge, r7, COMPRIME5_comprime ; Es la coincidencia mayor que 4?, este se comprime
             ;Si no:
             
-            ld r21, r31, 20 ; r21 restaurado a dir pilaZona3
-            ld r2, r31, 28  ; r2  restaurado a bytes 
+            ld r20, r31, 8 ; r20 es dir texto
+            ld r2, r30, 20 ; r2  es contChartexto
+            ld r4, r30, 16 ; r4 = desplazamiento mapa de bits
+
+            ld.b r5, r20, r2
+            st.b r5, r21, r6
+
+            addu r6, r6, 1
+            addu r20, r20, 1
+            addu r4, r4, 1 ; Aumentamos bits Zona bits
+            st r4, r30, 16 ; Actualizamos contador zona bits
+            st r6, r30, 24 ; Almacenamos el desplazamiento pilaZona3
+            st r2, r30, 20 ; Almacenamos el contado de bytes ya tratados
+
+            br nextloop5_comprime
+
 COMPRIME5_comprime:
 
-            ; Sacamos posición a escribir bit de bitmap
-            ld r9, r30, 12 ; r9 = dir comprdo
-            addu r9, r9, 5 ; r9+=5 (espacio cabecera)
 
+            ;addu r21, r30, 28 ; r21 = dir pilaZona3
+            ;ld r6, r30, 24 ; r6 = desplazamiento pilaZona3 (bits)
+            ld r5, r30, 12 ; r5 = *ff
+            and r7, r5, 0xFF ; primer byte
+            st.b r7, r21, r6 ; escribimos primer byte
+            addu r6, r6, 1   ; aumentamos cuenta desplazamiento pilaZona3
+            or r9, r0, 8
+            rot r7, r5, r9    ; Sacamos el segundo byte desplazando 8 bits a la derecha el numero
+            st.b r7, r21, r6 ; lo escribimos
+            addu r6, r6, 1   ; Aumentamos cuenta desplazamiento pilaZona3
+            st.b r29, r21, r6; escribimos la longitud (el r29 devuelto)
+            
+            ld r2, r30, 20 ; r2  es contChartexto
+            addu r2, r2, r29 ; avanzamos los bytes leidos del texto dado que se han comprimido
+
+            st r6, r30, 24 ; Almacenamos el desplazamiento pilaZona3
+            st r2, r30, 20 ; Almacenamos el contado de bytes ya tratados
+
+            ; Sacamos posición a escribir bit de bitmap
+            ld r22, r30, 12 ; r9 = dir comprdo
+            subu r22, r22, 5 ; r9+=5 (espacio cabecera)
+            ld r4, r30, 16 ; r4 = desplazamiento mapa de bits
+
+            PUSH(r4)
+            PUSH(r22)
+            
+            bsr PoneBitA1 ; Ponemos el bit del bitmap a 1
+
+            POP(r22)
+            POP(r4)
+            addu r4, r4, 1 ; Aumentamos bits Zona bits
+            st r4, r30, 16 ; Actualizamos contador zona bits
+
+
+nextloop5_comprime:
+            
+            ld r2, r30, 20 ; Cargamos el cont de chars de texto
+            st r2, r30, 4  ; Lo escribimos en el argumento de la siguiente iteración buscaMax
+
+
+            br loop5_comprime
 
 done5_comprime:
 
+            addu r30, r30, 20 ; Olvidamos los 3 argumentos de buscaMax y la dirección para guardar su ff
+
             ;6
             
-            ld r4, r30, 0 ; r4 = longitud texto
-            ld r9, r30, 12 ; r9 = dir comprdo
-            st.h r4, r9, 0 ; st longitud en primeros 2 bits
+            ld r4, r31, -4 ; r4 = longitud texto
+            ld r9, r31, 12 ; r9 = dir comprdo
+            and r7, r4, 0xFF ; primer byte
+            st.b r7, r30, 0 ; escribimos primer byte
+            or r2, r0, 8
+            rot r7, r4, r2    ; Sacamos el segundo byte desplazando 8 bits a la derecha el numero
+            st.b r7, r21, 1 ; lo escribimos
 
             ;7
 
-            ld r1, 1, r0
-            st r1, r9, 8
+            ld r2, r0, 1
+            st.b r2, r9, 2
 
             ;8
 
-            ld.d r1, r31, 8
-            st.d r1, r9, 12
+            ld r4, r31, 0 ; r4 = longitud mapa bits
+            ld r9, r30, 12 ; r9 = dir comprdo
+            and r7, r4, 0xFF ; primer byte
+            st.b r7, r30, 0 ; escribimos primer byte
+            or r2, r0, 8
+            rot r7, r4, r2    ; Sacamos el segundo byte desplazando 8 bits a la derecha el numero
+            st.b r7, r21, 1 ; lo escribimos
 
             ;9
             
-            ld.d r5, r31,0
-            addu r31, r31, 16 ;dos dobles
-
+            ld r5, r31,-4
+            or r2, r0, r0
+            ld r9, r31, 12 ; r9 = dir comprdo
+            mulu r4, r4, 8
+            divu r4, r4, 8
+            addu r9, r9, 5
+            addu r9, r9, r4
 loop9_comprime:
             
+            cmp r7, r5, r2
+            bb1 eq, r7, done9_comprime
+            
+            mulu r6, r2, 4
+            addu r7, r2, 12
+            ld r3, r30, r7
+            st r3, r9, r6
+
+            addu r2,r2,1
             ;copia
 
 done9_comprime:
@@ -382,6 +478,7 @@ done9_comprime:
             ;10
 
             addu r29, r1, 5
+            addu r5, r5, r4
             addu r29, r1, r5
 
             ;Terminación
@@ -391,28 +488,8 @@ done9_comprime:
             POP(r1)
             jmp(r1)
 
-            
-
-            
-
-            
 
 
-
-
-
-            
-
-
-
-
-
-
-
-
-
-
-bsr END
 LeeBit: 
             PUSH(r1)
             ld r20, r30, 4 ; r20 = dir bitmap
@@ -433,6 +510,103 @@ es_LeeBit:
 done:
             POP(r1)
             jmp(r1)
+
+Descomprime:
+            PUSH (r1)
+            PUSH (r31)
+            or r31, r30, r0
+            subu r30, r30, 12
+            ld r20, r31, 8
+            ld r21, r31, 12
+            or r10, r0, r0
+            st r10, r31, -12
+            ld.h r11, r21, 3
+            divu r12, r11, 8
+            mulu r12, r12, 8
+            ld.bu r13, r21, 2
+            addu r17, r21, 5
+            PUSH (r17)
+
+            mulu r2, r13, 8
+            addu r21, r12, 5
+
+BucComp:
+            cmp r7, r2, r0
+            bb1 eq, r7, DesComp
+
+            ld r3, r21, r0
+            st r3, r20, r0
+            addu r20, r20, 1
+            addu r21, r21, 1
+            st r20, r31, -4
+            st r21, r31, -8
+            br BucComp
+
+DesComp: 
+            ld r11, r31, 12
+            ld.h r12, r14, 3
+            ld r10, r31, -12
+            subu r2, r12, r10
+            cmp r7, r2, r0
+            bb1 eq, r7, FinDesc
+
+            bsr LeeBit
+
+            cmp r7, r29, r0
+            ld r20, r31, -4
+            ld r21, r31, -8
+            ld r10, r31, -12
+            bb0 eq, r7, NoCero
+
+            ld r2, r21, r0
+            st r2, r20, r0
+            addu r20, r20, 1
+            addu r21, r21, 1
+            addu r10, r10, 1
+            st r20, r31, -4
+            st r21, r31, -8
+            st r10, r31, -12
+            br DesComp
+
+NoCero:
+            ld.h r22, r21, r0
+            ld.b r23, r21, 2
+
+BucNoCero:
+            cmp r7, r23, r0
+            bb1 eq, r7, SalBucNo
+
+            ld r2, r22, r0
+            st r2, r21, r0
+            addu r20, r20, 1
+            addu r22, r22, 1
+            br BucNoCero
+
+SalBucNo:
+            addu r10, r10, 1
+            addu r21, r21, 3
+            st r20, r31, -4
+            st r21, r31, -8
+            st r10, r31, -12
+            br DesComp
+
+FinDesc:
+            st r0, r20, r0
+            ld r2, r31, 8
+            subu r29, r20, r2
+            or r30, r31, r0
+            POP(r31)
+            POP(r1)
+            jmp(r1)
+
+
+
+
+
+
+
+Verifica: bsr END
+
 
 ;
 ; Debe incorporar este fichero con TODAS sus líneas, sin modificar
@@ -532,101 +706,3 @@ finBM:
 	POP  (r1)
 	jmp  (r1)
 ;; Grupo:    230071
-
-Descomprime:
-            PUSH (r1)
-            PUSH (r31)
-            or r31, r30, r0
-            subu r30, r30, 12
-            ld r20, r31, 8
-            ld r21, r31, 12
-            or r10, r0, r0
-            st r10, r31, -12
-            ld.h r11, r21, 3
-            divu r12, r11, 8
-            mulu r12, r12, 8
-            ld.bu r13, r21, 2
-            addu r17, r21, 5
-            PUSH (r17)
-
-            mulu r2, r13, 8
-            addu r21, r12, 5
-
-BucComp:
-            cmp r7, r2, r0
-            bb1 eq, r7 DesComp
-
-            ld r3 r21, r0
-            st r3, r20, r0
-            addu r20, r20, 1
-            addu r21, r21, 1
-            st r20, r31, -4
-            st r21, r31 -8
-            br BucComp
-
-DesComp: 
-            ld r11, r31, 12
-            ld.h r12, r14, 3
-            ld r10, r31, -12
-            subu r2, r12, r10
-            cmp r7, r2, r0
-            bb1 eq, r7, FinDesc
-
-            bsr LeeBit
-
-            cmp r7, r29, r0
-            ld r20, r31, -4
-            ld r21, r31, -8
-            ld r10, r31, -12
-            bb0 eq, r7, NoCero
-
-            ld r2, r21, r0
-            st r2, r20, r0
-            addu r20, r20, 1
-            addu r21, r21, 1
-            addu r10, r10, 1
-            st r20, r31, -4
-            st r21, r31, -8
-            st r10, r31, -12
-            br DesComp
-
-NoCero:
-            ld.h r22, r21, r0
-            ld.b r23, r21, 2
-
-BucNoCero:
-            cmp r7, r23, r0
-            bb1 eq, r7, SalBucNo
-
-            ld r2, r22, r0
-            st r2, r21, r0
-            addu r20, r20, 1
-            addu r22, r22, 1
-            br BucNoCero
-
-SalBucNo:
-            addu r10, r10, 1
-            addu r21, r21, 3
-            st r20, r31, -4
-            st r21, r31, -8
-            st r10, r31, -12
-            br DesComp
-
-FinDesc:
-            st r0, r20, r0
-            ld r2, r31, 8
-            subu r29, r20, r2
-            or r30, r31, r0
-            POP(r31)
-            POP(r1)
-            jmp(r1)
-
-
-
-
-
-
-
-Verifica: bsr END
-
-
