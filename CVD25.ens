@@ -151,8 +151,7 @@ END:
 LongCad:
             PUSH (r1)
             
-            or r10, r0, r0
-            addu r10, r30, 4
+            ld r10, r30, r0
             or r29, r0, r0
 
 BUCCONT:    
@@ -172,38 +171,32 @@ FINLONG:
 
 org 2500
 BuscaCar:
-
-            PUSH(r1)
+            PUSH (r1)
             ld.bu r10, r30, 4       ; r10 = Char
-            ld    r11, r30, 8      ; r11 = str*
+            ld    r11, r30, 8       ; r11 = str*
             ld    r12, r30, 12      ; r12 = from
             ld    r13, r30, 16      ; r13 = to
-            or    r9, r11, r0       ; r9  = str*
 
-            addu r11, r11, r12      ; r11 = str[from]*
-            subu r12, r13, r12      ; r12 = lenToCheck
+            or r20, r12, r0 
 
-            or r13, r0, r0          ; r13 = contador
+buscaCar_loop:
+            cmp r7, r20, r13
+            bb1 eq, r7, fin
 
-            buscaCar_loop:
+            ld.bu r2, r11, r20
 
-            ; if cont(r13) is ge than max(r12)(from-1) then break.
-            cmp r14, r13, r12
-            bb1 eq, r14, buscaCar_done
-
-            ld.bu r15, r11, r13
-            cmp r14, r15, r10
-            bb1 eq, r14, buscaCar_done
-            addu r13, r13, 1
+            cmp r7, r10, r2
+            bb1 eq, r7, fin
+            
+            addu r20, r20, 1
             br buscaCar_loop
 
-            buscaCar_done:
 
-            addu r13, r13, r11
-
-            or r29, r13, r0
+fin:
+            or r29, r20, r0
             POP(r1)
             jmp (r1)
+
 
 
 
@@ -212,21 +205,21 @@ BuscaCar:
 CoincidenCad:
             PUSH (r1)
 
-            ld r4, r31, 4 
-            ld r5, r31, 8
+            ld r4, r30, 4 
+            ld r5, r30, 8
             or r29, r0, r0
 BUCLECOINCI:
             ld.bu r7, r4, r29
             ld.bu r8, r5, r29
 
             cmp r17, r7, r0     
-            bb0 be, r17, FINCOINCI 
+            bb1 eq, r17, FINCOINCI 
 
             cmp r17, r8, r0     
-            bb0 be, r17, FINCOINCI
+            bb1 eq, r17, FINCOINCI
 
             cmp r17, r7, r8
-            bb1 be, r17, FINCOINCI
+            bb1 ne, r17, FINCOINCI
 
             addu r29, r29, 1 
 
@@ -237,22 +230,10 @@ FINCOINCI:
             POP (r1)
             jmp (r1)
 
+
+
 PoneBitA1:
             PUSH(r1)
-
-            ld r2, r30, 8
-            PUSH(r2)
-            ld r2, r30, 8
-            PUSH(r2)
-
-            bsr LeeBit ; Checkeamos si es necesario poner el bit a 1
-
-            POP(r1)
-            POP(r1)
-
-
-            cmp r7, r29, 1
-            bb1 eq, r7, done_PoneBitA1
 
             ld r20, r30, 4 ; r20 = dir bitmap
             ld r10, r30, 8 ; r10 = num bit
@@ -261,7 +242,7 @@ PoneBitA1:
             mulu r3, r2, 8 ; r3 = offset desde dir bitmap byte en el que estamos
             subu r4, r10, r3 ; r4 = offset desde el byte en el que estamos
             
-            ld.b r21, r20, r2 ; Cargamos el byte donde está el bit a mirar
+            ld.bu r21, r20, r2 ; Cargamos el byte donde está el bit a mirar
 
             or r5, r0, 0x80 ; Cargamos 10000000 en r5
             rot r5, r5, r4 ; Rotar a la  derecha (little endian) el offset dentro del bit
