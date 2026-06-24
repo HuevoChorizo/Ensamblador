@@ -46,16 +46,21 @@ c6: data "Waaaaa\0"
 c7: data "Waaaaaa\0"
 c8: data "Waaaaaaa\0"
 c9: data "Waaaaaaaa\0"
-org 1300
+string: data "tres tristes tigres comen trigo en un trigal, el primer tigre que...\0"
+org 1500
 w: data "w"
 a: data "a"
-org 1400
+org 1600
 num: data 0x01
+;org 1700
+;comprimido:
+;org 1900
+;descomprimido:
 
-org 2000
+org 2500
 INIT:
-            or r30, r0, 4000
-            br TESTPoneBitA1
+            or r30, r0, 12000
+            br TESTComprime
             bsr END
 TESTLongCad:
             LEA (r30, c0)     
@@ -137,6 +142,17 @@ TESTPoneBitA1:
             PUSH(r10)
             bsr PoneBitA1
             bsr END
+TESTComprime:
+            or r10, r0, 1700
+            PUSH(r10) ; dir Comp
+            LEA(r10, string)
+            PUSH(r10)
+            bsr Comprime
+            addu r30, r30, 4
+            or r10, r0, 1900
+            PUSH(r10)
+            bsr Descomprime
+            bsr END
 END:
             stop
 
@@ -149,8 +165,6 @@ END:
 ;++++++LONGITUDCADENA++++++
 
 LongCad:
-            PUSH (r1)
-            
             ld r10, r30, r0
             or r29, r0, r0
 
@@ -162,14 +176,13 @@ BUCCONT:
             br BUCCONT
 
 FINLONG:    
-            POP (r1)
             jmp (r1)
 
 
 
 ;+++++BUSQUEDACARACTER+++++
 
-org 2500
+;org 2500 xq estaba esto aquí?
 BuscaCar:
             PUSH (r1)
             ld.bu r10, r30, 4       ; r10 = Char
@@ -350,7 +363,7 @@ loop5_comprime:
 noExpandeMapaBits:
 
             
-            addu r7, r31, -24 ; r7 = dir variable local pos
+            subu r7, r31, 24 ; r7 = dir variable local pos
             PUSH(r7) ; Tercer argumento, dir donde almacenar L
             PUSH(r2) ; Único argumento que cambia (desplazamiento)
             PUSH(r20); Primer argumento de func (dir texto)
@@ -364,7 +377,7 @@ noExpandeMapaBits:
             ;ld r8, r31, -24 ; r8 = pos
             
             ld r21, r31, -28 ; r21 = dir pilaZona3
-            cmp r7, r29, 4
+            cmp r7, r29, 5
             bb1 ge, r7, COMPRIME5_comprime ; Es la coincidencia mayor que 4?, este se comprime
             ;Si no:
             
@@ -398,6 +411,7 @@ COMPRIME5_comprime:
             st.b r7, r21, r6 ; lo escribimos
             addu r6, r6, 1   ; Aumentamos cuenta desplazamiento pilaZona3
             st.b r29, r21, r6; escribimos la longitud (el r29 devuelto)
+            addu r6, r6, 1   ; Aumentamos cuenta desplazamiento pilaZona3
             
             ld r2, r31, -12  ; r2  es contChartexto
             addu r2, r2, r29 ; avanzamos los bytes leidos del texto dado que se han comprimido
@@ -442,7 +456,7 @@ done5_comprime:
 
             ;7
 
-            ld r2, r0, 1
+            or r2, r0, 1
             st.b r2, r9, 2
 
             ;8
