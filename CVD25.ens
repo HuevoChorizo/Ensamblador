@@ -46,7 +46,7 @@ c6: data "Waaaaa\0"
 c7: data "Waaaaaa\0"
 c8: data "Waaaaaaa\0"
 c9: data "Waaaaaaaa\0"
-string: data "holaholaholahola\0"
+string: data "tres tristes tigres comen trigo en un trigal, el primer tigre que...\0"
 org 1500
 w: data "w"
 a: data "a"
@@ -521,7 +521,8 @@ LeeBit:
             subu r4, r10, r3 ; r4 = offset desde el byte en el que estamos
             ld.b r21, r20, r2 ; Cargamos el byte donde está el bit a mirar
             or r5, r0, 0x80 ; r5 = 10000000, base de la máscara
-            rot r5, r5, r4 ; Desplazamos el byte tantas posiciones a la derecha como offset del byte en el que estamos
+	    sub r6, r0, r4
+            rot r5, r5, r6 ; Desplazamos el byte tantas posiciones a la derecha como offset del byte en el que estamos
             and r6, r21, r5 ; Aislamos el bit
             cmp r7, r6, 0
             bb1 ne, r7, es_LeeBit
@@ -542,32 +543,33 @@ Descomprime:
             ld r20, r31, 8 ;cargamos puntero de com
             ld r21, r31, 12 ;cargamos puntero de desc
             or r10, r0, r0 ; inicializamos contardor
-            ld.bu r11, r20, 0
+
+            ld.bu r11, r20, 1 ; 0010
             mak r11, r11, 8<8>
-            ld.bu r12, r20, 1
+            ld.bu r12, r20, 0
             or r11, r12, r11 ; long sin comp
             PUSH (r11)
 
-            ld.bu r12, r20, 3
+            ld.bu r12, r20, 4
             mak r12, r12, 8<8>
-            ld.bu r13, r20, 4
-            or r12, r13, r12 ; long mapa bits
+            ld.bu r13, r20, 3
+            or r12, r13, r12 ; long offset zona3
             PUSH (r12)
 
-            ld.bu r13, r20, 2 ; cargamos M
-            addu r17, r20, 5 ; primeros bytes
+            ld.bu r13, r20, 2  ; cargamos M
+            addu r17, r20, 5 ; primeros bytes campo bits
             PUSH (r10)
             PUSH (r17)
 
-            addu r20, r20, r13; inicio texto comp
+            addu r20, r20, r12; inicio texto comp
             mulu r2, r13, 8 ; M x 8
 
 BucComp:
             cmp r7, r2, r0
             bb1 eq, r7, DesComp ; si ha copiado ya los M x 8 Bytes
 
-            ld r3, r20, r0
-            st r3, r21, r0
+            ld.bu r3, r20, r0
+            st.b r3, r21, r0
             addu r20, r20, 1
             addu r21, r21, 1 ; avanzamos punteros después de guardar;
             st r20, r31, -8
@@ -576,7 +578,9 @@ BucComp:
             br BucComp
 
 DesComp:
-            ld r12, r31, -16 ; tam mapa_bits
+            ld r12, r31, -16 ; tam mapa_bits + 5
+            subu r12, r12, 5 ; tam mapa_bits (en bytes)
+	    mulu r12, r12, 8 ; tam mapa_bits (en bits)
             ld r10, r31, -20 ; contador
             subu r2, r12, r10;
             cmp r7, r2, r0
@@ -587,11 +591,11 @@ DesComp:
             cmp r7, r29, r0
             ld r21, r31, -4 ; punt desc
             ld r20, r31, -8 ; punt com
-            ld r10, r31, -12 ; contador
+            ld r10, r31, -20 ; contador
             bb0 eq, r7, NoCero ; salta si bit = 1
 
-            ld r2, r20, r0
-            st r2, r21, r0
+            ld.bu r2, r20, r0
+            st.b r2, r21, r0
             addu r20, r20, 1
             addu r21, r21, 1 ; aumenta punteros
             addu r10, r10, 1 ; aumenta contador
@@ -601,24 +605,28 @@ DesComp:
             br DesComp
 
 NoCero:
-            ld.bu r22, r20, 0 ; Byte bajo
+            ld.bu r22, r20, 1 ; Byte bajo
             mak r22, r22, 8<8>
-            ld.bu r23, r20, 1 ; Byte alto
-            or r22, r23, r22 ; P
+            ld.bu r23, r20, 0 ; Byte alto
+            or r22, r23, r22  ; P (es index relativo a dir textoDescomprimido)
             ld.bu r23, r21, 2 ; L
+
+            ld r24, r31, 12   ; dir base desc
 
 BucNoCero:
             cmp r7, r23, r0 ; se ha terminado de recorrer L
             bb1 eq, r7, SalBucNo
-
-            ld r2, r22, r0 ; cargar de P
-            st r2, r21, r0 ; guardar en dest
+            
+            ld.bu r2, r24, r22 ; cargar de P
+            st.b r2, r21, r0 ; guardar en dest
             addu r21, r21, 1
             addu r22, r22, 1
             subu r23, r23, 1
             br BucNoCero
 
 SalBucNo:
+            addu r20, r20, 3 ; Avanzamos r20 lo leído
+            st r20, r31, -8  ; Guardamos r20
             addu r10, r10, 1 ; aumenta cont
             st r21, r31, -4  ; guarda punt dest
             st r10, r31, -20 ; guarda cont
