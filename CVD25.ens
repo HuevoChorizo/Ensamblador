@@ -46,7 +46,7 @@ c6: data "Waaaaa\0"
 c7: data "Waaaaaa\0"
 c8: data "Waaaaaaa\0"
 c9: data "Waaaaaaaa\0"
-string: data "tres tristes tigres comen trigo en un trigal, el primer tigre que...\0"
+string: data "holaholaholahola\0"
 org 1500
 w: data "w"
 a: data "a"
@@ -149,8 +149,10 @@ TESTComprime:
             PUSH(r10)
             bsr Comprime
             addu r30, r30, 4
+	    POP(r5)
             or r10, r0, 1900
             PUSH(r10)
+	    PUSH(r5)
             bsr Descomprime
             bsr END
 END:
