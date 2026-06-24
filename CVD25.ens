@@ -248,8 +248,8 @@ FINCOINCI:
 PoneBitA1:
             PUSH(r1)
 
-            ld r20, r30, 4 ; r20 = dir bitmap
             ld r10, r30, 8 ; r10 = num bit
+            ld r20, r30, 4 ; r20 = dir bitmap
             
             divu r2, r10, 8 ; r2 =  byte en el que estamos
             mulu r3, r2, 8 ; r3 = offset desde dir bitmap byte en el que estamos
@@ -323,8 +323,8 @@ done4_comprime:
             st r3, r31, -12 ; Almacenamos el contador de texto (r3 = 8*M al final del bucle)
             st r2, r31,  -16 ; Almacenamos el contador de pilaZona3  (r2 = 8*M al final del bucle) 
 
-            ld r9, r31, 12 ; r9 = dir comprimido
-            st.b r0, r9, 5 ; en comprimido + 5 escribimos 0, dadoq ue 0%8, pero en el bucle preincremento.
+            ;ld r9, r31, 12 ; r9 = dir comprimido
+            ;st.b r0, r9, 5 ; en comprimido + 5 escribimos 0, dadoq ue 0%8, pero en el bucle preincremento.
 
             ;5
             
@@ -345,7 +345,7 @@ loop5_comprime:
             ;Si no:
 
             ld r4, r31, -20 ; r4 = desplazamiento mapa de bits
-            addu r4, r4, 1 ; pensamos en el bit de esta iteración, por lo que preincremento para el check
+            ;addu r4, r4, 1 ; pensamos en el bit de esta iteración, por lo que preincremento para el check
             and r5, r4, 7  ; div entre 8?
             cmp r7, r5, 0
             bb1 ne, r7, noExpandeMapaBits ; Es el bit del mapa bits actual múltiplo de 8? Si no, saltamos
@@ -377,7 +377,7 @@ noExpandeMapaBits:
             ;ld r8, r31, -24 ; r8 = pos
             
             ld r21, r31, -28 ; r21 = dir pilaZona3
-            cmp r7, r29, 5
+            cmp r7, r29, 4
             bb1 ge, r7, COMPRIME5_comprime ; Es la coincidencia mayor que 4?, este se comprime
             ;Si no:
             
@@ -391,9 +391,9 @@ noExpandeMapaBits:
 
             addu r6, r6, 1
             addu r2, r2, 1
-            addu r4, r4, 1 ; Aumentamos bits Zona bits
+            ;addu r4, r4, 1 ; Aumentamos bits Zona bits
 
-            st r4, r31, -20 ; Actualizamos contador zona bits
+            ;st r4, r31, -20 ; Actualizamos contador zona bits
             st r6, r31, -16 ; Almacenamos el desplazamiento pilaZona3
             st r2, r31, -12 ; Almacenamos el contado de bytes ya tratados
 
@@ -424,21 +424,24 @@ COMPRIME5_comprime:
             addu r22, r22, 5 ; r9+=5 (espacio cabecera)
             ld r4, r31, -20 ; r4 = desplazamiento mapa de bits
 
-            PUSH(r22)
             PUSH(r4)
+            PUSH(r22)
             
             bsr PoneBitA1 ; Ponemos el bit del bitmap a 1
 
-            POP(r4)
             POP(r22)
+            POP(r4)
 
-            addu r4, r4, 1 ; Aumentamos bits Zona bits
-            st r4, r31, -20 ; Actualizamos contador zona bits
+            ;addu r4, r4, 1 ; Aumentamos bits Zona bits
+            ;st r4, r31, -20 ; Actualizamos contador zona bits
 
 
 nextloop5_comprime:
             
             ld r2, r31, -12 ; Cargamos el cont de chars de texto
+
+            addu r4, r4, 1 ; Aumentamos bits Zona bits
+            st r4, r31, -20 ; Actualizamos contador zona bits
 
             br loop5_comprime
 
@@ -489,7 +492,7 @@ loop9_comprime:
             st.b r3, r8, r2
 
             addu r2,r2,1
-            ;copia
+            br loop9_comprime
 
 done9_comprime:
 
