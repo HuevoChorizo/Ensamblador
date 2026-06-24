@@ -251,7 +251,6 @@ PoneBitA1:
 
             st.b r21, r20, r2 ; Guardamos el valor alterado
 
-done_PoneBitA1:
             POP(r1)
             jmp(r1)
 
@@ -272,39 +271,47 @@ Comprime:  ;Comprime( texto, comprdo ) ((M=1, N=4))
             divu r2, r29, 4
             mulu r2, r2, 4
             PUSH(r2) ;Variable local con la longitud de pilaZona3 ajustada a palabra (para desplazarnos por la pila)
-            subu r30, r30, r2 ;reservamos espacio para pilaZona3 (ajustado por exceso a palabra) (inicio = r31-12, final r31 - 12 - longitudPilaZona3 * 4)
-
             ;3
-            PUSH(r0) ; Variable local desplazamiento a lo largo del texto (bits) (inicia en 8*8*M, pero eso va en el apartado 4) 
+            PUSH(r0) ; Variable local desplazamiento a lo largo del texto (bytes) (inicia en 8*M, pero eso va en el apartado 4) 
             PUSH(r0) ; Variable local contador de bytes ya tratados en zona3 (inicia en 8*M, pero eso va en el apartado 4)
             PUSH(r0) ; Variable local numero del bit del campo de bits a modificar (0, 8*M no cuentan)
+            PUSH(r0) ; Variable local Pos para BuscaMax
+            subu r21, r30, r2
+            subu r21, r21, 4
+            PUSH(r21); Variable local dir Cabeza ZonaPila3
+            ;2 final
+            or r30, r21, r0 ;reservamos espacio para pilaZona3 (ajustado por exceso a palabra) (inicio = r31-12, final r31 - 12 - longitudPilaZona3 * 4)
+            
+            ;3 Intercalado con 2 para hacer todas las variables locales fácilmente accesibles desde r31
 
             ;4
             or r1, r0, 8  ; r1 = 8*M
             or r2, r0, r0 ; r2 = Comprime_loop4 contador (0 inicial)
             or r3, r0, r0 ; r3 = Desplazamiento de bits (0 inicial)
-            subu r21, r31, 12 ; r21 = dir pilaZona3
+            ld r21, r31, -28 ; r21 = dir pilaZona3
 
 loop4_comprime:
             cmp r7, r1, r2
             bb1 eq, r7, done4_comprime ; Son iguales? (hemos hecho 8 iteraciones?), terminamos
             ;Si no:
 
-            ld r10, r20, r3 ; r10 = Cargamos el caracter del texto con desplazamiento it*8
-            st r10, r21, r3 ; Escribimos r10 (caracter del texto con desplazamiento it*8) a r21 (dir pilaZona3) con desplazamiento it*8
+            ld.bu r10, r20, r3 ; r10 = Cargamos el caracter del texto con desplazamiento it*8
+            st.b r10, r21, r3 ; Escribimos r10 (caracter del texto con desplazamiento it*8) a r21 (dir pilaZona3) con desplazamiento it*8
 
             ; Avanzamos iteración
             addu r2, r2, 1
-            addu r3, r3, 8
+            addu r3, r3, 1
             br loop4_comprime
 
 
 done4_comprime:
             ;Actualizamos las variables locales, en el paso 5 se llaman subrutinas
 
-            st r3, r30, 12 ; Almacenamos el desplazamiento (bits) (r3 = 8*8*M al final del bucle)
-            st r2, r30,  8 ; Almacenamos el contado de bytes ya tratados (r2 = 8*M al final del bucle) 
+            st r3, r31, -12 ; Almacenamos el contador de texto (r3 = 8*M al final del bucle)
+            st r2, r31,  -16 ; Almacenamos el contador de pilaZona3  (r2 = 8*M al final del bucle) 
 
+            ld r9, r31, 12 ; r9 = dir comprimido
+            st.b r0, r9, 5 ; en comprimido + 5 escribimos 0, dadoq ue 0%8, pero en el bucle preincremento.
 
             ;5
             
@@ -315,67 +322,74 @@ done4_comprime:
             ; r20 = dir texto
             ; r21 = dir pilaZona3
             
-            ;PUSH(r21); dir pilaZona3
-            PUSH(r0) ; Espacio de memoria donde almacenar L
-            PUSH(r20); Primer argumento de func (dir texto)
-            PUSH(r2) ; Único argumento que cambia (desplazamiento)
-            addu r7, r30, 8
-            PUSH(r7) ; Tercer argumento, dir donde almacenar L
 
 loop5_comprime:
-            ld r4, r31, -4 ; r4 = longitud texto
+            
+            ld r2, r31, -12 ; r2 = contador texto
+            ld r4, r31, -4 ; r4 = longitud 
             cmp r7, r4, r2
             bb1 eq, r7, done5_comprime ; Son iguales? (hemos terminado con el texto?), terminamos
             ;Si no:
 
-            ld r4, r30, 16 ; r4 = desplazamiento mapa de bits
+            ld r4, r31, -20 ; r4 = desplazamiento mapa de bits
             addu r4, r4, 1 ; pensamos en el bit de esta iteración, por lo que preincremento para el check
             and r5, r4, 7  ; div entre 8?
             cmp r7, r5, 0
             bb1 ne, r7, noExpandeMapaBits ; Es el bit del mapa bits actual múltiplo de 8? Si no, saltamos
             ;Si si:
 
-            divu r4, r4, 8
-            mulu r4, r4, 8
+            ;divu r4, r4, 8 no hace falta, por definición su estamos aquí r4 es multiplo de 8
+            ;mulu r4, r4, 8
 
-            ld r22, r30, 12 ; r22 = dir comprdo
-            subu r9, r22, 5 ; r22+=5 (espacio cabecera)
-            subu r9, r9, r4
-            st r0, r9, 0
+            ld r22, r31, 12 ; r22 = dir comprdo
+            addu r9, r22, 5 ; r22+=5 (espacio cabecera)
+            divu r6, r4, 8  ; r6 = bytes que ocupa el mapa bits thus far
+            addu r9, r9, r6
+            st.b r0, r9, 0
 
 noExpandeMapaBits:
 
+            
+            addu r7, r31, -24 ; r7 = dir variable local pos
+            PUSH(r7) ; Tercer argumento, dir donde almacenar L
+            PUSH(r2) ; Único argumento que cambia (desplazamiento)
+            PUSH(r20); Primer argumento de func (dir texto)
+
             bsr BuscaMax
 
+            POP(r20)
+            POP(r2)
+            POP(r7)
+
+            ;ld r8, r31, -24 ; r8 = pos
             
-            subu r21, r31, 12 ; r21 = dir pilaZona3
-            ld r6, r30, 16 ; r6 = desplazamiento pilaZona3 (bits)
+            ld r21, r31, -28 ; r21 = dir pilaZona3
             cmp r7, r29, 4
             bb1 ge, r7, COMPRIME5_comprime ; Es la coincidencia mayor que 4?, este se comprime
             ;Si no:
             
             ld r20, r31, 8 ; r20 es dir texto
-            ld r2, r30, 20 ; r2  es contChartexto
-            ld r4, r30, 16 ; r4 = desplazamiento mapa de bits
+            ld r2, r31, -12 ; r2  es contChartexto
+            ld r6, r31, -16 ; r6 = desplazamiento pilaZona3 (bits)
+            ld r4, r31, -20 ; r4 = desplazamiento mapa de bits
 
             ld.b r5, r20, r2
             st.b r5, r21, r6
 
             addu r6, r6, 1
-            addu r20, r20, 1
+            addu r2, r2, 1
             addu r4, r4, 1 ; Aumentamos bits Zona bits
-            st r4, r30, 16 ; Actualizamos contador zona bits
-            st r6, r30, 24 ; Almacenamos el desplazamiento pilaZona3
-            st r2, r30, 20 ; Almacenamos el contado de bytes ya tratados
+
+            st r4, r31, -20 ; Actualizamos contador zona bits
+            st r6, r31, -16 ; Almacenamos el desplazamiento pilaZona3
+            st r2, r31, -12 ; Almacenamos el contado de bytes ya tratados
 
             br nextloop5_comprime
 
 COMPRIME5_comprime:
 
-
-            ;addu r21, r30, 28 ; r21 = dir pilaZona3
-            ;ld r6, r30, 24 ; r6 = desplazamiento pilaZona3 (bits)
-            ld r5, r30, 12 ; r5 = *ff
+            ld r6, r31, -16 ; r6 = contador pilaZona3
+            ld r5, r31, -24 ; r8 = pos
             and r7, r5, 0xFF ; primer byte
             st.b r7, r21, r6 ; escribimos primer byte
             addu r6, r6, 1   ; aumentamos cuenta desplazamiento pilaZona3
@@ -385,49 +399,46 @@ COMPRIME5_comprime:
             addu r6, r6, 1   ; Aumentamos cuenta desplazamiento pilaZona3
             st.b r29, r21, r6; escribimos la longitud (el r29 devuelto)
             
-            ld r2, r30, 20 ; r2  es contChartexto
+            ld r2, r31, -12  ; r2  es contChartexto
             addu r2, r2, r29 ; avanzamos los bytes leidos del texto dado que se han comprimido
 
-            st r6, r30, 24 ; Almacenamos el desplazamiento pilaZona3
-            st r2, r30, 20 ; Almacenamos el contado de bytes ya tratados
+            st r6, r31, -16 ; Almacenamos el desplazamiento pilaZona3
+            st r2, r31, -12 ; Almacenamos el contado de bytes ya tratados
 
             ; Sacamos posición a escribir bit de bitmap
-            ld r22, r30, 12 ; r9 = dir comprdo
-            subu r22, r22, 5 ; r9+=5 (espacio cabecera)
-            ld r4, r30, 16 ; r4 = desplazamiento mapa de bits
+            ld r22, r31, 12 ; r9 = dir comprdo
+            addu r22, r22, 5 ; r9+=5 (espacio cabecera)
+            ld r4, r31, -20 ; r4 = desplazamiento mapa de bits
 
-            PUSH(r4)
             PUSH(r22)
+            PUSH(r4)
             
             bsr PoneBitA1 ; Ponemos el bit del bitmap a 1
 
-            POP(r22)
             POP(r4)
+            POP(r22)
+
             addu r4, r4, 1 ; Aumentamos bits Zona bits
-            st r4, r30, 16 ; Actualizamos contador zona bits
+            st r4, r31, -20 ; Actualizamos contador zona bits
 
 
 nextloop5_comprime:
             
-            ld r2, r30, 20 ; Cargamos el cont de chars de texto
-            st r2, r30, 4  ; Lo escribimos en el argumento de la siguiente iteración buscaMax
-
+            ld r2, r31, -12 ; Cargamos el cont de chars de texto
 
             br loop5_comprime
 
 done5_comprime:
-
-            addu r30, r30, 20 ; Olvidamos los 3 argumentos de buscaMax y la dirección para guardar su ff
 
             ;6
             
             ld r4, r31, -4 ; r4 = longitud texto
             ld r9, r31, 12 ; r9 = dir comprdo
             and r7, r4, 0xFF ; primer byte
-            st.b r7, r30, 0 ; escribimos primer byte
+            st.b r7, r9, 0 ; escribimos primer byte
             or r2, r0, 8
             rot r7, r4, r2    ; Sacamos el segundo byte desplazando 8 bits a la derecha el numero
-            st.b r7, r21, 1 ; lo escribimos
+            st.b r7, r9, 1 ; lo escribimos
 
             ;7
 
@@ -436,32 +447,32 @@ done5_comprime:
 
             ;8
 
-            ld r4, r31, 0 ; r4 = longitud mapa bits
-            ld r9, r30, 12 ; r9 = dir comprdo
-            and r7, r4, 0xFF ; primer byte
-            st.b r7, r30, 0 ; escribimos primer byte
+            ld r4, r31, -20 ; r4 = longitud mapa bits
+            add r4, r4, 7  ; para redondear a la alta
+            divu r4, r4, 8 ; r4 = longitud mapa de bits en bytes usados
+            addu r6, r4, 5 ; r4 = offset pilaZona3 Copiada
+            ld r9, r31, 12 ; r9 = dir comprdo
+            and r7, r6, 0xFF ; primer byte
+            st.b r7, r9, 3 ; escribimos primer byte
             or r2, r0, 8
-            rot r7, r4, r2    ; Sacamos el segundo byte desplazando 8 bits a la derecha el numero
-            st.b r7, r21, 1 ; lo escribimos
+            rot r7, r6, r2    ; Sacamos el segundo byte desplazando 8 bits a la derecha el numero
+            st.b r7, r9, 4 ; lo escribimos
 
             ;9
             
-            ld r5, r31,-4
+            ld r5, r31,-16
+            ld r21, r31, -28
             or r2, r0, r0
             ld r9, r31, 12 ; r9 = dir comprdo
-            mulu r4, r4, 8
-            divu r4, r4, 8
-            addu r9, r9, 5
-            addu r9, r9, r4
+            addu r8, r9, 5
+            addu r8, r8, r4
 loop9_comprime:
             
             cmp r7, r5, r2
             bb1 eq, r7, done9_comprime
             
-            mulu r6, r2, 4
-            addu r7, r2, 12
-            ld r3, r30, r7
-            st r3, r9, r6
+            ld.bu r3, r21, r2
+            st.b r3, r8, r2
 
             addu r2,r2,1
             ;copia
@@ -470,9 +481,8 @@ done9_comprime:
 
             ;10
 
-            addu r29, r1, 5
-            addu r5, r5, r4
-            addu r29, r1, r5
+            addu r29, r4, 5
+            addu r29, r29, r5
 
             ;Terminación
 
@@ -504,8 +514,7 @@ done:
             POP(r1)
             jmp(r1)
 
-; Me cago en tus muertos Juan del pasado,
-; att. Juan del presente
+
 Descomprime:
             PUSH (r1)
             PUSH (r31)
